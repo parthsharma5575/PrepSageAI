@@ -18,10 +18,11 @@ export function PageTransition({ children, className = '' }) {
   );
 }
 
-export function InteractiveCard({ children, className = '', onClick, delay = 0 }) {
+export function InteractiveCard({ children, className = '', onClick, delay = 0, ...props }) {
   const reduced = useReducedMotion();
   return (
     <motion.div
+      {...props}
       initial={reduced ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.32, delay, ease: EASE_ENTER }}

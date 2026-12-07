@@ -6,6 +6,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [languages, setLanguages] = useState({
     en: { name: 'English', speech: 'en-US' },
   });
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
+    setWalkthroughOpen(false);
     try {
       await api.logout();
     } finally {
@@ -50,8 +52,41 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const openWalkthrough = useCallback(() => {
+    setWalkthroughOpen(true);
+  }, []);
+
+  const closeWalkthrough = useCallback(async (persist = true) => {
+    setWalkthroughOpen(false);
+    if (persist) {
+      setUser((prev) => (prev ? { ...prev, tour_completed: true } : prev));
+      try {
+        const res = await api.setTourCompleted(true);
+        if (res?.user) {
+          setUser((prev) => (prev ? { ...prev, ...res.user } : res.user));
+        }
+      } catch {
+        // Keep modal closed optimistically in current session
+      }
+    }
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, languages, refreshMe, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        loading,
+        languages,
+        refreshMe,
+        login,
+        register,
+        logout,
+        walkthroughOpen,
+        openWalkthrough,
+        closeWalkthrough,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import '../workspace.css';
 import {
+  Compass,
   Flame,
   LayoutDashboard,
   Mic,
@@ -18,14 +19,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { EASE_ENTER } from './MotionPrimitives';
+import WalkthroughModal from './WalkthroughModal';
 
 const NAV_ITEMS = [
-  { to: '/home', label: 'Workspace', icon: LayoutDashboard },
-  { to: '/interview', label: 'Interview', icon: Mic },
-  { to: '/debate', label: 'Debate', icon: Scale },
-  { to: '/gd', label: 'Discussion', icon: MessageSquare },
-  { to: '/coach', label: 'AI Coach', icon: Sparkles },
-  { to: '/history', label: 'History', icon: History },
+  { to: '/home', label: 'Workspace', icon: LayoutDashboard, tourId: 'nav-workspace' },
+  { to: '/interview', label: 'Interview', icon: Mic, tourId: 'nav-interview' },
+  { to: '/debate', label: 'Debate', icon: Scale, tourId: 'nav-debate' },
+  { to: '/gd', label: 'Discussion', icon: MessageSquare, tourId: 'nav-gd' },
+  { to: '/coach', label: 'AI Coach', icon: Sparkles, tourId: 'nav-coach' },
+  { to: '/history', label: 'History', icon: History, tourId: 'nav-history' },
 ];
 
 export function BrandLogo({ to = '/', height = 34 }) {
@@ -44,10 +46,19 @@ export function BrandLogo({ to = '/', height = 34 }) {
 }
 
 export default function AppShell({ children, title, subtitle, actions }) {
-  const { user, logout } = useAuth();
+  const { user, logout, walkthroughOpen, openWalkthrough, closeWalkthrough } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const reduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleOpenTour = () => {
+    setMobileOpen(false);
+    if (location.pathname !== '/home' && location.pathname !== '/dashboard') {
+      navigate('/home');
+    }
+    setTimeout(() => openWalkthrough(), 40);
+  };
 
   const items = user?.role === 'admin'
     ? [...NAV_ITEMS, { to: '/admin', label: 'Operations', icon: Shield }]
@@ -69,17 +80,18 @@ export default function AppShell({ children, title, subtitle, actions }) {
           borderColor: 'rgba(255, 255, 255, 0.1)',
         }}
       >
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <BrandLogo to={user ? '/home' : '/'} />
-            <nav className="hidden lg:flex items-center gap-1" aria-label="Workspace navigation">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 xl:gap-6 min-w-0">
+            <BrandLogo to={user ? '/home' : '/'} height={32} />
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label="Workspace navigation">
               {items.map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    className="relative px-3.5 py-2 rounded-full text-sm font-medium no-underline transition-colors"
+                    data-tour={item.tourId}
+                    className="relative px-2.5 xl:px-3.5 py-2 rounded-full text-[13px] xl:text-sm font-medium no-underline whitespace-nowrap shrink-0 transition-colors"
                   >
                     {({ isActive }) => (
                       <>
@@ -107,11 +119,11 @@ export default function AppShell({ children, title, subtitle, actions }) {
             </nav>
           </div>
 
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-2.5 shrink-0">
             {user && (
               <>
                 <div
-                  className="flex items-center gap-3 px-3.5 py-1.5 rounded-full text-xs ps-mono"
+                  className="hidden xl:flex items-center gap-2.5 px-3 py-1.5 rounded-full text-xs ps-mono whitespace-nowrap"
                   style={{
                     backgroundColor: '#162a17',
                     border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -126,18 +138,29 @@ export default function AppShell({ children, title, subtitle, actions }) {
                   <span className="text-white/20">|</span>
                   <span className="capitalize text-[#9aa39a]">{user.level || 'beginner'}</span>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleOpenTour}
+                  title="Open app walkthrough"
+                  aria-label="Open app walkthrough"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-white/12 text-xs font-medium text-[#c6f19d] hover:border-[#c6f19d]/40 hover:bg-[#c6f19d]/10 whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Tour</span>
+                </button>
                 <NavLink
                   to="/account"
+                  data-tour="nav-account"
                   className={({ isActive }) =>
-                    `inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium no-underline border transition-colors ${
+                    `inline-flex items-center gap-2 px-3 py-2 rounded-full text-xs xl:text-sm font-medium no-underline border whitespace-nowrap transition-colors ${
                       isActive
                         ? 'bg-[#162a17] border-[#c6f19d]/40 text-[#c6f19d]'
                         : 'border-white/12 text-white/90 hover:border-white/25'
                     }`
                   }
                 >
-                  <UserIcon className="w-4 h-4" />
-                  <span className="max-w-[120px] truncate">{user.full_name || user.email}</span>
+                  <UserIcon className="w-4 h-4 shrink-0" />
+                  <span className="max-w-[104px] truncate">{user.full_name || user.email}</span>
                 </NavLink>
                 <button
                   type="button"
@@ -193,6 +216,14 @@ export default function AppShell({ children, title, subtitle, actions }) {
                   </NavLink>
                 );
               })}
+              <button
+                type="button"
+                onClick={handleOpenTour}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-[#c6f19d] hover:bg-[#c6f19d]/10 cursor-pointer"
+              >
+                <Compass className="w-4 h-4" />
+                App walkthrough
+              </button>
               <NavLink
                 to="/account"
                 onClick={() => setMobileOpen(false)}
@@ -214,7 +245,7 @@ export default function AppShell({ children, title, subtitle, actions }) {
         </AnimatePresence>
       </header>
 
-      <main className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {(title || actions) && (
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
@@ -234,6 +265,7 @@ export default function AppShell({ children, title, subtitle, actions }) {
         )}
         {children}
       </main>
+      <WalkthroughModal open={walkthroughOpen} onClose={closeWalkthrough} />
     </div>
     </MotionConfig>
   );

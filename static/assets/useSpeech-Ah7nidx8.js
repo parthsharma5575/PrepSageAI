@@ -1,4 +1,4 @@
-import{c as U}from"./AppShell-VvXAn-8u.js";import{r,d as E}from"./index-CoTY9rMZ.js";/**
+import{c as U}from"./AppShell-DFhH_8Gv.js";import{r,d as E}from"./index-BbZdeTdR.js";/**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

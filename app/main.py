@@ -322,6 +322,9 @@ class TaskRequest(BaseModel):
 class TaskStatusRequest(BaseModel):
     status: str = Field(..., max_length=16)
 
+class TourStatusRequest(BaseModel):
+    completed: bool = True
+
 class PracticeStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1308,7 +1311,11 @@ def public_user(user: User) -> dict[str, Any]:
 
 def private_user(user: User) -> dict[str, Any]:
     """Account projection for the signed-in owner, including editable phone data."""
-    return public_user(user) | {"phone": user.phone or ""}
+    prefs = user.preferences or {}
+    return public_user(user) | {
+        "phone": user.phone or "",
+        "tour_completed": bool(prefs.get("tour_completed", False)),
+    }
 
 
 def current_user(prepsage_session: str | None = Cookie(default=None)) -> dict[str, Any]:
@@ -2125,6 +2132,28 @@ def revoke_other_sessions(user: dict[str, Any] = Depends(current_user)) -> dict[
     return {"message": "All other sessions have been signed out."}
 
 
+@app.post("/api/account/tour")
+def set_tour_status(payload: TourStatusRequest, user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """Persist whether the signed-in user completed or dismissed the app walkthrough."""
+    with db() as session:
+        row = session.get(User, user["id"])
+        row.preferences = {
+            **(row.preferences or {}),
+            "tour_completed": bool(payload.completed),
+            "tour_completed_at": now().isoformat() if payload.completed else None,
+        }
+        audit(
+            session,
+            "user.tour_updated",
+            actor=row,
+            entity_type="app_user",
+            entity_id=str(row.id),
+            description="App walkthrough completed." if payload.completed else "App walkthrough reset.",
+        )
+        view = private_user(row)
+    return {"ok": True, "tour_completed": bool(payload.completed), "user": view}
+
+
 def home_snapshot(user_id: int) -> dict[str, Any]:
     with db() as session:
         user = session.get(User, user_id)
@@ -2295,6 +2324,7 @@ def save_onboarding(payload: OnboardingRequest, user: dict[str, Any] = Depends(c
         row.weekly_practice_target = payload.weekly_target
         row.preferred_modes = [m for m in payload.preferred_modes if m in MODE_LABELS]
         row.preferences = {
+            **(row.preferences or {}),
             "weekly_minutes": payload.weekly_minutes,
             "target_date": payload.target_date,
             "focus_note": payload.focus_note[:600],

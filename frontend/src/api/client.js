@@ -97,6 +97,8 @@ export const api = {
   updateAccount: (payload) => request('/api/account', { method: 'PUT', body: payload }),
   changePassword: (payload) => request('/api/account/password', { method: 'POST', body: payload }),
   revokeOtherSessions: () => request('/api/account/sessions/revoke', { method: 'POST' }),
+  setTourCompleted: (completed = true) =>
+    request('/api/account/tour', { method: 'POST', body: { completed } }),
   bootstrapAdmin: (email, token) =>
     request('/api/auth/bootstrap-admin', {
       method: 'POST',

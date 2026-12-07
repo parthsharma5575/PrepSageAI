@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, KeyRound, Save, Loader2, LogOut, Trophy, ChevronDown, ChevronUp, User } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ShieldCheck, KeyRound, Save, Loader2, LogOut, Trophy, ChevronDown, ChevronUp, User, Compass } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -8,8 +8,9 @@ import AppShell from '../components/AppShell';
 import { AnimatedBar, PageTransition } from '../components/MotionPrimitives';
 
 export default function AccountPage() {
-  const { user, refreshMe } = useAuth();
+  const { user, refreshMe, openWalkthrough } = useAuth();
   const { pushToast } = useToast();
+  const navigate = useNavigate();
 
   const [tab, setTab] = useState('profile'); // profile | security
   const [showOptional, setShowOptional] = useState(false);
@@ -94,9 +95,22 @@ export default function AccountPage() {
       title="Account & security"
       subtitle="Manage your learner profile, preparation brief, password, and active login sessions."
       actions={
-        <Link to="/onboarding" className="ps-pill-btn ps-pill-btn--secondary no-underline">
-          Edit preparation brief
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/home');
+              setTimeout(() => openWalkthrough(), 60);
+            }}
+            className="ps-pill-btn ps-pill-btn--secondary"
+          >
+            <Compass className="w-4 h-4 text-[#c6f19d]" />
+            Replay app tour
+          </button>
+          <Link to="/onboarding" className="ps-pill-btn ps-pill-btn--secondary no-underline">
+            Edit preparation brief
+          </Link>
+        </div>
       }
     >
       <PageTransition className="space-y-6 max-w-4xl">

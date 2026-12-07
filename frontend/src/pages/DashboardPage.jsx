@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -18,6 +18,7 @@ import {
   ListTodo,
 } from 'lucide-react';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import AppShell from '../components/AppShell';
 import {
@@ -100,12 +101,14 @@ function ScoreTrendChart({ trend = [] }) {
 }
 
 export default function DashboardPage() {
+  const { user, openWalkthrough } = useAuth();
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const autoTourRef = useRef(false);
 
   // Goal & Task form states
   const [goalForm, setGoalForm] = useState({ title: '', mode: 'interview', target_sessions: 5, target_score: 80 });
@@ -128,6 +131,13 @@ export default function DashboardPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (loading || !user || user.tour_completed !== false || autoTourRef.current) return undefined;
+    autoTourRef.current = true;
+    const timer = setTimeout(() => openWalkthrough(), 280);
+    return () => clearTimeout(timer);
+  }, [loading, user, openWalkthrough]);
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -224,6 +234,7 @@ export default function DashboardPage() {
   const quickRooms = [
     {
       to: '/interview',
+      tourId: 'room-interview',
       title: 'Virtual interview',
       desc: 'Timed rounds with Lisa or Bob, follow-up probes, and rubric grading.',
       icon: Mic,
@@ -231,6 +242,7 @@ export default function DashboardPage() {
     },
     {
       to: '/debate',
+      tourId: 'room-debate',
       title: 'Debate arena',
       desc: '5 formats, Points of Information, AI opponent or multiplayer lobby.',
       icon: Scale,
@@ -238,6 +250,7 @@ export default function DashboardPage() {
     },
     {
       to: '/gd',
+      tourId: 'room-gd',
       title: 'Group discussion',
       desc: 'Multi-speaker AI panels or shared invite-code rooms.',
       icon: MessageSquare,
@@ -245,6 +258,7 @@ export default function DashboardPage() {
     },
     {
       to: '/coach',
+      tourId: 'room-coach',
       title: 'AI coach',
       desc: 'Refine intros, structure stories, and unblock weak criteria.',
       icon: Sparkles,
@@ -276,6 +290,7 @@ export default function DashboardPage() {
             return (
               <InteractiveCard
                 key={room.to}
+                data-tour={room.tourId}
                 delay={idx * 0.04}
                 onClick={() => navigate(room.to)}
                 className="p-5 flex flex-col justify-between gap-4"
@@ -302,7 +317,7 @@ export default function DashboardPage() {
 
         {/* Summary KPIs + Score Trend */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <InteractiveCard className="lg:col-span-5 p-6 flex flex-col justify-between gap-6">
+          <InteractiveCard data-tour="overview" className="lg:col-span-5 p-6 flex flex-col justify-between gap-6">
             <div className="flex items-center gap-6">
               <ScoreRing value={summary.readiness || 0} size={108} label="Readiness" />
               <div className="space-y-1.5">
@@ -499,7 +514,7 @@ export default function DashboardPage() {
 
         {/* Resume / Context Documents + Achievements + Recent Activity */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <InteractiveCard className="lg:col-span-5 p-6 space-y-4">
+          <InteractiveCard data-tour="docs-goals" className="lg:col-span-5 p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-medium text-white">Resume & context files</h2>
